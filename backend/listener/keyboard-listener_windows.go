@@ -107,10 +107,16 @@ func (l *windowsKeyboardListener) Listen(ctx context.Context) error {
 	// that's locked to an OS thread. For low-level hooks, the hook callback
 	// is called in the context of the thread that installed the hook, so they
 	// must be on the same thread.
+	//
+	// The channel is buffered so the hook goroutine never blocks on the send:
+	// if SetWindowsHookEx completes after the 1s timeout below, an unbuffered
+	// send would strand the goroutine forever (leaking an OS-locked thread and
+	// leaving a live low-level hook with no message pump, which lags all
+	// system input).
 	hookSetChan := make(chan struct {
 		handle hHOOK
 		err    error
-	})
+	}, 1)
 	messageLoopStarted := make(chan struct{})
 	go func() {
 		runtime.LockOSThread()
@@ -185,6 +191,22 @@ func (l *windowsKeyboardListener) Listen(ctx context.Context) error {
 		l.messageLoopCtx = nil
 		l.messageLoopCancel = nil
 		l.mu.Unlock()
+		// The hook goroutine may still complete SetWindowsHookEx after this
+		// timeout. Drain its buffered result and unhook any late hook so it
+		// isn't left installed without a functioning message pump.
+		go func() {
+			result := <-hookSetChan
+			if result.handle == 0 {
+				return
+			}
+			slog.Warn("Windows hook was set after timeout, unhooking late hook", "h", result.handle)
+			procUnhookWindowsHookEx.Call(uintptr(result.handle))
+			l.mu.Lock()
+			if l.hHook == result.handle {
+				l.hHook = 0
+			}
+			l.mu.Unlock()
+		}()
 		return fmt.Errorf("timeout waiting for hook to be set")
 	}
 
