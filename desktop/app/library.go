@@ -38,6 +38,8 @@ type LibraryState struct {
 
 // GetState returns the current state of the library
 func (l *Library) GetState() LibraryState {
+	WaitReady()
+
 	keyboardProfiles := make([]ProfileData, 0)
 	for _, p := range profile.GetKeyboardProfiles() {
 		inUse, reason := l.checkProfileInUse(p.Details.Name, "keyboard")
@@ -116,6 +118,8 @@ func (l *Library) checkProfileInUse(profileName string, profileType string) (boo
 
 // DeleteProfile deletes a profile by name
 func (l *Library) DeleteProfile(name string) error {
+	WaitReady()
+
 	// First check if the profile exists and get its type
 	keyboardProfile, foundKeyboard := findKeyboardProfile(name)
 	mouseProfile, foundMouse := findMouseProfile(name)
@@ -161,6 +165,8 @@ func findMouseProfile(name string) (*profile.Profile, bool) {
 
 // OpenProfileFolder opens the profile folder in the system file explorer
 func (l *Library) OpenProfileFolder(name string) error {
+	WaitReady()
+
 	// Find the profile
 	p, found := findKeyboardProfile(name)
 	if !found {
@@ -188,6 +194,8 @@ func (l *Library) OpenProfileFolder(name string) error {
 
 // ImportProfile opens a file dialog to select a zip file and imports the profile
 func (l *Library) ImportProfile() error {
+	WaitReady()
+
 	selection, err := runtime.OpenFileDialog(ctx, runtime.OpenDialogOptions{
 		Title: "Import Profile",
 		Filters: []runtime.FileFilter{
@@ -221,6 +229,8 @@ func (l *Library) ImportProfile() error {
 
 // ExportProfile opens a save dialog to select where to save the zip file and exports the profile
 func (l *Library) ExportProfile(name string) error {
+	WaitReady()
+
 	// Find the profile to get its name for the default filename
 	p, found := findKeyboardProfile(name)
 	if !found {

@@ -14,10 +14,12 @@ func NewHotKeys() *HotKeys {
 
 // GetHotKeys returns the current hotkeys configuration
 func (h *HotKeys) GetHotKeys() hotkeys.HotKeys {
+	WaitReady()
 	return hotkeys.GetHotKeys()
 }
 
 // SetHotKeys sets the current hotkeys configuration
 func (h *HotKeys) SetHotKeys(hotKeys hotkeys.HotKeys) error {
+	WaitReady()
 	return hotkeys.SetHotKeys(hotKeys)
 }

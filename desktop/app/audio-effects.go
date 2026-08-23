@@ -52,6 +52,8 @@ type AudioEffectsState struct {
 
 // GetState returns the complete audio effects state
 func (a *AudioEffects) GetState() AudioEffectsState {
+	WaitReady()
+
 	// Keyboard pitch shift
 	kbPitchEnabled, kbPitchLower, kbPitchUpper := kbsApp.GetKeyboardAudioPitchShift()
 
@@ -108,36 +110,42 @@ func (a *AudioEffects) GetState() AudioEffectsState {
 
 // SetKeyboardPitchShift sets the keyboard pitch shift settings
 func (a *AudioEffects) SetKeyboardPitchShift(enabled bool, lower, upper float64) error {
+	WaitReady()
 	kbsApp.SetKeyboardAudioPitchShift(enabled, lower, upper)
 	return SaveAudioEffectsToPreferences()
 }
 
 // SetKeyboardPan sets the keyboard pan settings
 func (a *AudioEffects) SetKeyboardPan(enabled bool, panType string, maxX int) error {
+	WaitReady()
 	kbsApp.SetKeyboardAudioPan(enabled, app.PanType(panType), maxX)
 	return SaveAudioEffectsToPreferences()
 }
 
 // SetKeyboardEqualizer sets the keyboard equalizer settings
 func (a *AudioEffects) SetKeyboardEqualizer(enabled bool, config audio.EqualizerConfig) error {
+	WaitReady()
 	kbsApp.SetKeyboardAudioEqualizer(enabled, config)
 	return SaveAudioEffectsToPreferences()
 }
 
 // SetMousePitchShift sets the mouse pitch shift settings
 func (a *AudioEffects) SetMousePitchShift(enabled bool, lower, upper float64) error {
+	WaitReady()
 	kbsApp.SetMouseAudioPitchShift(enabled, lower, upper)
 	return SaveAudioEffectsToPreferences()
 }
 
 // SetMousePan sets the mouse pan settings (mouse only has enabled/disabled, always random mode)
 func (a *AudioEffects) SetMousePan(enabled bool) error {
+	WaitReady()
 	kbsApp.SetMouseAudioPan(enabled)
 	return SaveAudioEffectsToPreferences()
 }
 
 // SetMouseEqualizer sets the mouse equalizer settings
 func (a *AudioEffects) SetMouseEqualizer(enabled bool, config audio.EqualizerConfig) error {
+	WaitReady()
 	kbsApp.SetMouseAudioEqualizer(enabled, config)
 	return SaveAudioEffectsToPreferences()
 }

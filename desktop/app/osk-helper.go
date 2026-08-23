@@ -47,6 +47,8 @@ type OSKHelperState struct {
 
 // GetState returns the current OSK Helper configuration
 func (b *OSKHelperBinding) GetState() OSKHelperState {
+	WaitReady()
+
 	enabled := kbsApp.GetOSKHelperEnabled()
 	config := kbsApp.GetOSKHelperConfig()
 	clickShows := false
@@ -94,12 +96,15 @@ func (b *OSKHelperBinding) SetClickOverlayShowsApp(enabled bool) {
 
 // SetEnabled enables or disables the OSK Helper
 func (b *OSKHelperBinding) SetEnabled(enabled bool) {
+	WaitReady()
 	kbsApp.SetOSKHelperEnabled(enabled)
 	SaveOSKHelperToPreferences()
 }
 
 // SetConfig updates the OSK Helper configuration
 func (b *OSKHelperBinding) SetConfig(fontSize int, fontColor string, backgroundColor string, backgroundOpacity int, cornerRadius int, position string, offset int, dismissAfter int64, monitorIndex int) {
+	WaitReady()
+
 	config := oskhelpers.OSKHelperConfig{
 		FontSize:          fontSize,
 		FontColor:         fontColor,

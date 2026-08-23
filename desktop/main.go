@@ -12,6 +12,7 @@ import (
 	rt "runtime"
 	"strings"
 	"sync"
+	"time"
 
 	"desktop/app"
 
@@ -137,6 +138,10 @@ func NewWailsConfig() *wailsConfig {
 
 var latestReleaseURL = "https://api.github.com/repos/keyboard-sounds/keyboardsounds-pro/releases/latest"
 
+// updateHTTPClient bounds update-check requests so a cold-boot network stall
+// can never block indefinitely (the default http.Client has no timeout).
+var updateHTTPClient = &http.Client{Timeout: 10 * time.Second}
+
 type UpdateDetails struct {
 	CurrentVersion  string `json:"-"`
 	LatestVersion   string `json:"tag_name"`
@@ -157,7 +162,7 @@ func (u *UpdateDetails) IsUpdateAvailable() bool {
 }
 
 func (u *UpdateDetails) CheckForUpdate() error {
-	response, err := http.Get(latestReleaseURL)
+	response, err := updateHTTPClient.Get(latestReleaseURL)
 	if err != nil {
 		return err
 	}
@@ -216,31 +221,12 @@ func (u *UpdateDetails) CheckForUpdateAndNotify() {
 	}
 }
 
-func NewUpdateDetails(currentVersion string) (*UpdateDetails, error) {
-	response, err := http.Get(latestReleaseURL)
-	if err != nil {
-		return &UpdateDetails{}, err
-	}
-
-	defer response.Body.Close()
-
-	body, err := io.ReadAll(response.Body)
-	if err != nil {
-		return &UpdateDetails{}, err
-	}
-
-	var updateDetails UpdateDetails
-
-	err = json.Unmarshal(body, &updateDetails)
-	if err != nil {
-		return &UpdateDetails{}, err
-	}
-
-	updateDetails.LatestVersion = strings.TrimPrefix(strings.TrimPrefix(updateDetails.LatestVersion, "desktop/v"), "v")
-	updateDetails.UpdateAvailable = updateDetails.LatestVersion != currentVersion && updateDetails.LatestVersion != ""
-	updateDetails.CurrentVersion = currentVersion
-
-	return &updateDetails, nil
+// NewUpdateDetails creates the update-details binding without touching the
+// network. The initial release check happens in the background update
+// goroutine started in App.startup (see CheckForUpdateAndNotify), keeping the
+// startup path free of blocking HTTP requests.
+func NewUpdateDetails(currentVersion string) *UpdateDetails {
+	return &UpdateDetails{CurrentVersion: currentVersion}
 }
 
 var (
@@ -277,11 +263,7 @@ func main() {
 
 	wailsCfg := NewWailsConfig()
 
-	ud, err := NewUpdateDetails(wailsCfg.Info.ProductVersion)
-	if err != nil {
-		slog.Error("failed to get update details", "error", err)
-	}
-	updateDetails = ud
+	updateDetails = NewUpdateDetails(wailsCfg.Info.ProductVersion)
 
 	// System tray is only shown when enabled; when disabled, closing the window quits the app
 	var (
@@ -314,7 +296,7 @@ func main() {
 	}
 
 	// Create application with options
-	err = wails.Run(&options.App{
+	err := wails.Run(&options.App{
 		Title:       "Keyboard Sounds Pro",
 		Width:       1250,
 		Height:      768,

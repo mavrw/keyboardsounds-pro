@@ -204,6 +204,8 @@ func (pb *ProfileBuilder) PreviewSource(directory, pressSound, releaseSound stri
 
 // BuildKeyboardProfile builds a keyboard profile from the provided data
 func (pb *ProfileBuilder) BuildKeyboardProfile(request KeyboardBuildRequest) error {
+	WaitReady()
+
 	if request.Metadata.Name == "" {
 		return fmt.Errorf("profile name is required")
 	}
@@ -291,6 +293,8 @@ func (pb *ProfileBuilder) BuildKeyboardProfile(request KeyboardBuildRequest) err
 
 // BuildMouseProfile builds a mouse profile from the provided data
 func (pb *ProfileBuilder) BuildMouseProfile(request MouseBuildRequest) error {
+	WaitReady()
+
 	if request.Metadata.Name == "" {
 		return fmt.Errorf("profile name is required")
 	}

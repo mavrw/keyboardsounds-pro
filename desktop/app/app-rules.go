@@ -39,6 +39,7 @@ type RuleData struct {
 
 // ListRules returns all application rules
 func (a *AppRules) ListRules() ([]RuleData, error) {
+	WaitReady()
 	rulesList, err := rules.ListRules()
 	if err != nil {
 		return nil, err
@@ -60,6 +61,7 @@ func (a *AppRules) ListRules() ([]RuleData, error) {
 
 // UpsertRule creates or updates an application rule
 func (a *AppRules) UpsertRule(appPath string, keyboardProfile *string, mouseProfile *string, enabled bool) error {
+	WaitReady()
 	rule := rules.Rule{
 		AppPath: appPath,
 		Profiles: rules.Profiles{
@@ -74,11 +76,13 @@ func (a *AppRules) UpsertRule(appPath string, keyboardProfile *string, mouseProf
 
 // RemoveRule removes an application rule by its app path
 func (a *AppRules) RemoveRule(appPath string) error {
+	WaitReady()
 	return rules.RemoveRule(appPath)
 }
 
 // ToggleRule toggles the enabled state of a rule
 func (a *AppRules) ToggleRule(appPath string) error {
+	WaitReady()
 	rulesList, err := rules.ListRules()
 	if err != nil {
 		return err
@@ -96,6 +100,7 @@ func (a *AppRules) ToggleRule(appPath string) error {
 
 // UpdateRuleProfiles updates the keyboard and/or mouse profile for a rule
 func (a *AppRules) UpdateRuleProfiles(appPath string, keyboardProfile *string, mouseProfile *string) error {
+	WaitReady()
 	rulesList, err := rules.ListRules()
 	if err != nil {
 		return err
@@ -165,11 +170,13 @@ func (a *AppRules) BrowseForExecutable() (string, error) {
 // GetDefaultProfiles returns the default keyboard and mouse profiles
 // This is exposed here as well to keep the API consistent for the rules page
 func (a *AppRules) GetDefaultProfiles() rules.Profiles {
+	WaitReady()
 	return rules.GetDefaultProfiles()
 }
 
 // SetDefaultProfiles sets the default keyboard and mouse profiles
 func (a *AppRules) SetDefaultProfiles(keyboard *string, mouse *string) error {
+	WaitReady()
 	profiles := rules.Profiles{
 		Keyboard: keyboard,
 		Mouse:    mouse,
@@ -279,6 +286,7 @@ func (a *AppRules) IsValidGlobPattern(pattern string) bool {
 
 // GetApplicationRulesHeroContext returns the focused or last-focused app and resolved profiles for the Application Rules hero.
 func (a *AppRules) GetApplicationRulesHeroContext() kbsapp.ApplicationRulesHeroContext {
+	WaitReady()
 	if kbsApp == nil {
 		return kbsapp.ApplicationRulesHeroContext{Supported: false}
 	}
@@ -295,10 +303,12 @@ func (a *AppRules) GetInAppFocusProfiles() InAppFocusProfileSettings {
 
 // SetInAppKeyboardProfile sets the keyboard profile when this app is focused (nil = use default rules).
 func (a *AppRules) SetInAppKeyboardProfile(name *string) error {
+	WaitReady()
 	return SetInAppKeyboardProfile(name)
 }
 
 // SetInAppMouseProfile sets the mouse profile when this app is focused (nil = use default rules).
 func (a *AppRules) SetInAppMouseProfile(name *string) error {
+	WaitReady()
 	return SetInAppMouseProfile(name)
 }

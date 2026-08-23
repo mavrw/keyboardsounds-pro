@@ -50,6 +50,8 @@ func (a *App) startup(ctx context.Context) {
 }
 
 func (a *App) SetStartWithSystem(startWithSystem bool) error {
+	// autoStartApp is created at the end of app.Init; wait for it to exist.
+	app.WaitReady()
 	enabled := app.GetAutoStartApp().IsEnabled()
 
 	switch {
@@ -63,6 +65,8 @@ func (a *App) SetStartWithSystem(startWithSystem bool) error {
 }
 
 func (a *App) GetStartWithSystem() bool {
+	// autoStartApp is created at the end of app.Init; wait for it to exist.
+	app.WaitReady()
 	return app.GetAutoStartApp().IsEnabled()
 }
 

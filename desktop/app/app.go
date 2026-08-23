@@ -23,7 +23,26 @@ var (
 	ctx          context.Context
 	kbsDir       string
 	autoStartApp *autostart.App
+
+	// initDone is closed once Init has completed and kbsApp / autoStartApp are
+	// safe to use.
+	initDone = make(chan struct{})
+
+	// errBackendNotInitialized is returned by bindings if the backend is
+	// unavailable. Returning an error (instead of panicking on a nil kbsApp)
+	// lets Wails deliver a proper rejection to the frontend's promise.
+	errBackendNotInitialized = fmt.Errorf("keyboard sounds backend is not initialized")
 )
+
+// WaitReady blocks until Init has completed. Wails runs OnStartup (which calls
+// Init) concurrently with the frontend loading, and runs each bound method
+// call in its own goroutine. Binding methods that depend on state created by
+// Init must call WaitReady first; otherwise an early frontend call can observe
+// a nil kbsApp and panic, which leaves the frontend's promise permanently
+// unsettled and the UI stuck on "Loading..." (issue #3).
+func WaitReady() {
+	<-initDone
+}
 
 func Init(c context.Context) error {
 	ctx = c
@@ -61,11 +80,13 @@ func Init(c context.Context) error {
 	ApplyOSKHelperFromPreferences()
 	ApplyInAppFocusProfilesFromPreferences()
 	registerOSKOverlayClickHandler()
-	// Enable application if start playing on launch is set
+	// Enable application if start playing on launch is set.
+	// Call the backend directly (not the StatusPanel binding, which waits for
+	// initDone and would deadlock here) and surface any failure in the logs.
 	if GetStartPlayingOnLaunch() {
-		// Get the status panel to enable the application
-		statusPanel := NewStatusPanel()
-		statusPanel.Enable()
+		if err := kbsApp.Enable(); err != nil {
+			slog.Error("failed to enable keyboard sounds on launch", "error", err)
+		}
 	}
 
 	exePath, err := os.Executable()
@@ -83,6 +104,9 @@ func Init(c context.Context) error {
 		DisplayName: "Keyboard Sounds Pro",
 		Exec:        []string{appPath},
 	}
+
+	// Signal that initialization is complete and bindings may proceed.
+	close(initDone)
 
 	return nil
 }
